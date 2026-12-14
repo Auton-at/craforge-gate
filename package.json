@@ -1,6 +1,6 @@
 {
   "name": "@craforge/cli",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Thin CLI & client for CRAForge — validate SBOMs & lockfiles against BSI TR-03183-2 v2.1.0 & EU Cyber Resilience Act (CRA), gate CISA KEV / ENISA EUVD active exploits, emit SARIF 2.1.0, and cross-convert CycloneDX / SPDX.",
   "license": "MIT",
   "author": "Auton <support@craforge.eu> (https://craforge.eu)",

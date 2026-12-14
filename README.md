@@ -5,6 +5,8 @@ Thin, zero-dependency CLI and GitHub Action for **EU Cyber Resilience Act (Regul
 Powered by the EU-hosted (Cloudflare WEUR) API at **[https://craforge.eu](https://craforge.eu)** — **no signup or API key required** for zero-retention SBOM/lockfile validation, KEV/EUVD active-exploit gating, SARIF 2.1.0 output, format conversion, CRA classification, and BSI Audit PDFs.
 
 - **Web Validator & Workbench:** [https://craforge.eu](https://craforge.eu)
+- **GitHub Marketplace Action:** [CRAForge EU CRA Compliance Gate](https://github.com/marketplace/actions/craforge-eu-cra-compliance-gate)
+- **Pricing, €490 Annex VII Release Pass & Consultancy Partner Tier:** [https://craforge.eu/pricing](https://craforge.eu/pricing)
 - **CI/CD & API Documentation:** [https://craforge.eu/cli](https://craforge.eu/cli)
 - **AI-Agent & LLM Documentation:** [https://craforge.eu/llms.txt](https://craforge.eu/llms.txt) · OpenAPI 3.1: [https://craforge.eu/openapi.json](https://craforge.eu/openapi.json)
 - **Create a Free EU Account (1 monitored product + 100/mo Hosted MCP key):** [https://craforge.eu/workbench?mode=signup](https://craforge.eu/workbench?mode=signup)
@@ -107,7 +109,7 @@ npx @craforge/cli classify --name "Example IoT Gateway" --keywords "router,firew
 
 For **24/7 15-minute ENISA EUVD / CISA KEV watchdog alerts**, **CSAF 2.0 / OpenVEX triage**, **hosted Customer CRA Trust Portals**, **Hosted MCP keys**, and **SHA-256 checksummed Annex VII CE Technical Documentation ZIPs**:
 
-1. Create an EU account at **[https://craforge.eu/workbench?mode=signup](https://craforge.eu/workbench?mode=signup)** (Free tier includes unlimited zero-retention public validation, 1 continuously monitored product, and a 100/mo Hosted MCP key; Pro tier unlocks full `craf_...` CI/CD release upload & Annex VII export API keys).
+1. Create an EU account at **[https://craforge.eu/workbench?mode=signup](https://craforge.eu/workbench?mode=signup)** or compare plans at **[https://craforge.eu/pricing](https://craforge.eu/pricing)** (Free tier includes unlimited zero-retention public validation, 1 monitored product & 100/mo Hosted MCP key; **€490 one-time Annex VII CE Release Pass** unlocks a full CE Technical File ZIP with no subscription; Starter €49/mo, Growth €99/mo, Pro €199/mo, and **€499/mo Consultancy Partner** multi-client tier).
 2. Generate a key in **Settings -> API Keys** and export `CRAFORGE_API_KEY`:
 
 ```bash

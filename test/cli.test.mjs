@@ -224,7 +224,7 @@ describe('@craforge/cli unit & mock server tests', () => {
 
     const ver = createBufferStream();
     assert.equal(await runCli(['--version'], { stdout: ver.stream }), 0);
-    assert.match(ver.getText(), /@craforge\/cli 1\.0\.0/);
+    assert.match(ver.getText(), /@craforge\/cli 1\.0\.1/);
   });
 
   it('rejects unknown commands and unsupported formats cleanly', async () => {
@@ -262,7 +262,7 @@ describe('@craforge/cli unit & mock server tests', () => {
         assert.equal(exitClean, 0);
         assert.match(out.getText(), /PASS/);
         assert.match(out.getText(), /96\/100/);
-        assert.match(out.getText(), /https:\/\/craforge\.eu/);
+        assert.match(out.getText(), /https:\/\/craforge\.eu\/pricing/);
 
         const sarif = JSON.parse(await fs.readFile(sarifPath, 'utf8'));
         assert.equal(sarif.version, '2.1.0');
@@ -459,6 +459,7 @@ describe('@craforge/cli unit & mock server tests', () => {
 
       const sumText = await fs.readFile(ghSum, 'utf8');
       assert.match(sumText, /\*\*Verdict:\*\* PASS/);
+      assert.match(sumText, /https:\/\/craforge\.eu\/pricing/);
       assert.doesNotMatch(sumText, /<img>/);
       assert.match(sumText, /&lt;img&gt;/);
     } finally {
