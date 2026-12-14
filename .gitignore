@@ -1,0 +1,10 @@
+node_modules/
+*.log
+*.sarif.json
+*.pdf
+*.zip
+.DS_Store
+.env
+.env.*
+coverage/
+tmp/

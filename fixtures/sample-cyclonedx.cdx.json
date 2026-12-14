@@ -1,0 +1,165 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:11111111-2222-4333-8444-555555555555",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-01T10:00:00Z",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "example-sbom-generator",
+          "version": "1.0.0"
+        }
+      ]
+    },
+    "authors": [
+      {
+        "name": "Beispiel GmbH Security Team",
+        "email": "security@example.eu"
+      }
+    ],
+    "supplier": {
+      "name": "Beispiel GmbH",
+      "url": [
+        "https://example.eu"
+      ],
+      "contact": [
+        {
+          "name": "Beispiel PSIRT",
+          "email": "security@example.eu"
+        }
+      ]
+    },
+    "component": {
+      "type": "firmware",
+      "bom-ref": "pkg:generic/example-iot-gateway@1.0.0",
+      "name": "example-iot-gateway",
+      "version": "1.0.0",
+      "purl": "pkg:generic/example-iot-gateway@1.0.0",
+      "supplier": {
+        "name": "Beispiel GmbH",
+        "url": [
+          "https://example.eu"
+        ]
+      },
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "cf83e1357eefb8bdf1542850d66d8007d620e4050b5715dc83f4a921d36ce9ce47d0d13c5d85f2b0ff8318d2877eec2f63b931bd47417a81a538327af927da3e"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://example.eu/downloads/example-iot-gateway-1.0.0.bin",
+          "hashes": [
+            {
+              "alg": "SHA-512",
+              "content": "cf83e1357eefb8bdf1542850d66d8007d620e4050b5715dc83f4a921d36ce9ce47d0d13c5d85f2b0ff8318d2877eec2f63b931bd47417a81a538327af927da3e"
+            }
+          ]
+        },
+        {
+          "type": "vcs",
+          "url": "https://example.eu/git/example-iot-gateway"
+        }
+      ],
+      "properties": [
+        { "name": "bsi:component:filename", "value": "example-iot-gateway-1.0.0.bin" },
+        { "name": "bsi:component:executable", "value": "executable" },
+        { "name": "bsi:component:archive", "value": "no archive" },
+        { "name": "bsi:component:structured", "value": "unstructured" }
+      ]
+    }
+  },
+  "components": [
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/chalk@5.4.1",
+      "name": "chalk",
+      "version": "5.4.1",
+      "purl": "pkg:npm/chalk@5.4.1",
+      "supplier": {
+        "name": "Example Upstream Maintainers",
+        "url": [
+          "https://www.npmjs.com/package/chalk"
+        ]
+      },
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/chalk/-/chalk-5.4.1.tgz",
+          "hashes": [
+            {
+              "alg": "SHA-512",
+              "content": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+            }
+          ]
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/chalk/chalk"
+        }
+      ],
+      "properties": [
+        { "name": "bsi:component:filename", "value": "chalk-5.4.1.tgz" },
+        { "name": "bsi:component:executable", "value": "non-executable" },
+        { "name": "bsi:component:archive", "value": "archive" },
+        { "name": "bsi:component:structured", "value": "structured" }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "pkg:generic/example-iot-gateway@1.0.0",
+      "dependsOn": [
+        "pkg:npm/chalk@5.4.1"
+      ]
+    },
+    {
+      "ref": "pkg:npm/chalk@5.4.1",
+      "dependsOn": []
+    }
+  ],
+  "compositions": [
+    {
+      "aggregate": "complete",
+      "assemblies": [
+        "pkg:generic/example-iot-gateway@1.0.0"
+      ],
+      "dependencies": [
+        "pkg:npm/chalk@5.4.1"
+      ]
+    }
+  ]
+}

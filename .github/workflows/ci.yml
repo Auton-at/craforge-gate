@@ -1,0 +1,75 @@
+name: CI & Live Gate Smoke
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    name: Unit Tests (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: ['18', '20', '22']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm test
+
+  action-smoke:
+    name: Live Action Smoke vs https://craforge.eu
+    runs-on: ubuntu-latest
+    needs: unit-tests
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run CRAForge Gate on CycloneDX 1.6 fixture (expect PASS / exit 0)
+        id: gate-pass
+        uses: ./
+        with:
+          sbom: fixtures/sample-cyclonedx.cdx.json
+          min-bsi-score: '90'
+          strict-bsi: 'true'
+          fail-on-kev: 'true'
+          sarif-output: smoke-results.sarif.json
+          format-export: spdx-3.0.1-jsonld
+          format-export-output: smoke-converted.spdx3.jsonld
+          audit-pdf-output: smoke-audit.pdf
+
+      - name: Verify Action outputs and artifacts
+        shell: bash
+        env:
+          BSI_SCORE: ${{ steps.gate-pass.outputs.bsi-score }}
+          BSI_GRADE: ${{ steps.gate-pass.outputs.bsi-grade }}
+          BSI_COMPLIANT: ${{ steps.gate-pass.outputs.bsi-compliant }}
+          ACTIVE_EXPLOITS: ${{ steps.gate-pass.outputs.active-exploits }}
+          SARIF_FILE: ${{ steps.gate-pass.outputs.sarif-file }}
+          EXPORTED_SBOM: ${{ steps.gate-pass.outputs.exported-sbom }}
+          AUDIT_PDF: ${{ steps.gate-pass.outputs.audit-pdf }}
+        run: |
+          set -euo pipefail
+          echo "BSI score=${BSI_SCORE} grade=${BSI_GRADE} strict=${BSI_COMPLIANT} active_exploits=${ACTIVE_EXPLOITS}"
+          test "${BSI_SCORE}" -ge 90
+          test "${BSI_COMPLIANT}" = "true"
+          test "${ACTIVE_EXPLOITS}" -eq 0
+          test -s "${SARIF_FILE}"
+          test -s "${EXPORTED_SBOM}"
+          test -s "${AUDIT_PDF}"
+          head -c 5 "${AUDIT_PDF}" | grep -q '^%PDF-'
+
+      - name: Verify gate fails cleanly (exit 1) when score threshold is not met
+        shell: bash
+        run: |
+          set +e
+          node ./bin/craforge.mjs validate fixtures/sample-cyclonedx.cdx.json --min-score 100
+          code=$?
+          echo "Strict threshold exit code: ${code}"
+          test "${code}" -eq 1

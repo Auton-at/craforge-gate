@@ -1,0 +1,59 @@
+{
+  "name": "@craforge/cli",
+  "version": "1.0.0",
+  "description": "Thin CLI & client for CRAForge — validate SBOMs & lockfiles against BSI TR-03183-2 v2.1.0 & EU Cyber Resilience Act (CRA), gate CISA KEV / ENISA EUVD active exploits, emit SARIF 2.1.0, and cross-convert CycloneDX / SPDX.",
+  "license": "MIT",
+  "author": "Auton <support@craforge.eu> (https://craforge.eu)",
+  "homepage": "https://craforge.eu/cli",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Auton-at/craforge-gate.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Auton-at/craforge-gate/issues",
+    "email": "support@craforge.eu"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "bin": {
+    "craforge": "./bin/craforge.mjs"
+  },
+  "exports": {
+    ".": {
+      "types": "./lib/client.d.ts",
+      "import": "./lib/client.mjs"
+    }
+  },
+  "files": [
+    "bin/",
+    "lib/",
+    "README.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": [
+    "eu-cra",
+    "cyber-resilience-act",
+    "sbom",
+    "bsi-tr-03183-2",
+    "cyclonedx",
+    "spdx",
+    "vex",
+    "cisa-kev",
+    "enisa-euvd",
+    "osv",
+    "sarif",
+    "compliance",
+    "devsecops",
+    "github-action",
+    "cli"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "test:live": "CRAFORGE_LIVE_SMOKE=1 node --test test/*.test.mjs"
+  }
+}

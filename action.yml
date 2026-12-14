@@ -1,0 +1,244 @@
+name: 'CRAForge EU CRA Compliance Gate'
+description: 'Validate SBOMs & lockfiles against BSI TR-03183-2 & EU CRA, gate CISA KEV/ENISA EUVD active exploits, and emit SARIF 2.1.0.'
+author: 'Auton (CRAForge)'
+branding:
+  icon: 'shield'
+  color: 'blue'
+
+inputs:
+  sbom:
+    description: 'Path to SBOM (CycloneDX 1.4/1.5/1.6 JSON/XML, SPDX 2.3/3.0.1, Syft JSON) or lockfile (package-lock.json, Cargo.lock, requirements.txt, poetry.lock, go.sum, etc.).'
+    required: true
+  min-bsi-score:
+    description: 'Minimum BSI TR-03183-2 v2.1.0 compliance score (0-100). Set to 0 to report without score gating.'
+    required: false
+    default: '0'
+  strict-bsi:
+    description: 'Fail the gate if any mandatory BSI TR-03183-2 v2.1.0 clause fails (true/false).'
+    required: false
+    default: 'false'
+  lenient-bsi:
+    description: 'Fail the gate if the ecosystem-lenient BSI TR-03183-2 check fails (true/false).'
+    required: false
+    default: 'false'
+  fail-on-kev:
+    description: 'Fail the gate if ANY actively exploited CISA KEV or ENISA EUVD vulnerability is detected regardless of CVSS score (true/false).'
+    required: false
+    default: 'true'
+  max-vulns:
+    description: 'Optional maximum allowed deduplicated vulnerability count (leave empty to disable).'
+    required: false
+    default: ''
+  sarif-output:
+    description: 'Optional output file path for SARIF 2.1.0 results (compatible with github/codeql-action/upload-sarif).'
+    required: false
+    default: ''
+  format-export:
+    description: 'Optional target SBOM format to export (cyclonedx-1.6-json, cyclonedx-1.5-json, cyclonedx-1.6-xml, spdx-2.3-json, spdx-2.3-tag-value, spdx-3.0.1-jsonld).'
+    required: false
+    default: ''
+  format-export-output:
+    description: 'Optional output file path for format-export (defaults to craforge-sbom.<ext>).'
+    required: false
+    default: ''
+  audit-pdf-output:
+    description: 'Optional output file path for the formatted BSI TR-03183-2 + EU CRA Audit Report PDF.'
+    required: false
+    default: ''
+  lang:
+    description: 'Report language: en or de.'
+    required: false
+    default: 'en'
+  live-feeds:
+    description: 'Query live OSV.dev, CISA KEV & ENISA EUVD feeds on the EU CRAForge endpoint (true/false).'
+    required: false
+    default: 'true'
+  api-key:
+    description: 'Optional CRAFORGE_API_KEY (Bearer craf_...) to also upload this SBOM release to a monitored CRAForge EU workspace.'
+    required: false
+    default: ''
+  product-id:
+    description: 'Optional CRAForge workspace product ID (required when api-key is set to upload a release).'
+    required: false
+    default: ''
+  release-version:
+    description: 'Optional release version tag for workspace release upload (e.g. v1.4.2).'
+    required: false
+    default: ''
+  api-url:
+    description: 'CRAForge API base URL (default: https://craforge.eu).'
+    required: false
+    default: 'https://craforge.eu'
+
+outputs:
+  bsi-score:
+    description: 'BSI TR-03183-2 v2.1.0 numeric compliance score (0-100).'
+    value: ${{ steps.craforge-gate.outputs.bsi-score }}
+  bsi-grade:
+    description: 'BSI TR-03183-2 v2.1.0 letter grade (A-F).'
+    value: ${{ steps.craforge-gate.outputs.bsi-grade }}
+  bsi-compliant:
+    description: 'Whether strict BSI TR-03183-2 v2.1.0 compliance passed (true/false).'
+    value: ${{ steps.craforge-gate.outputs.bsi-compliant }}
+  active-exploits:
+    description: 'Count of deduplicated actively exploited CISA KEV / ENISA EUVD findings triggering CRA Art. 14 24h watchdog.'
+    value: ${{ steps.craforge-gate.outputs.active-exploits }}
+  total-vulns:
+    description: 'Total count of deduplicated vulnerability findings across the SBOM.'
+    value: ${{ steps.craforge-gate.outputs.total-vulns }}
+  component-count:
+    description: 'Total evaluated components in the SBOM or lockfile.'
+    value: ${{ steps.craforge-gate.outputs.component-count }}
+  sarif-file:
+    description: 'Path to generated SARIF 2.1.0 file (empty if sarif-output was omitted).'
+    value: ${{ steps.craforge-gate.outputs.sarif-file }}
+  exported-sbom:
+    description: 'Path to converted SBOM file (empty if format-export was omitted).'
+    value: ${{ steps.craforge-gate.outputs.exported-sbom }}
+  audit-pdf:
+    description: 'Path to generated BSI + CRA Audit Report PDF (empty if audit-pdf-output was omitted).'
+    value: ${{ steps.craforge-gate.outputs.audit-pdf }}
+  release-id:
+    description: 'Uploaded CRAForge workspace release ID (empty if api-key/product-id were omitted).'
+    value: ${{ steps.craforge-gate.outputs.release-id }}
+
+runs:
+  using: 'composite'
+  steps:
+    - id: craforge-gate
+      name: Run CRAForge EU CRA Compliance Gate
+      shell: bash
+      env:
+        CRAFORGE_ACTION_PATH: ${{ github.action_path }}
+        INPUT_SBOM: ${{ inputs.sbom }}
+        INPUT_MIN_BSI_SCORE: ${{ inputs.min-bsi-score }}
+        INPUT_STRICT_BSI: ${{ inputs.strict-bsi }}
+        INPUT_LENIENT_BSI: ${{ inputs.lenient-bsi }}
+        INPUT_FAIL_ON_KEV: ${{ inputs.fail-on-kev }}
+        INPUT_MAX_VULNS: ${{ inputs.max-vulns }}
+        INPUT_SARIF_OUTPUT: ${{ inputs.sarif-output }}
+        INPUT_FORMAT_EXPORT: ${{ inputs.format-export }}
+        INPUT_FORMAT_EXPORT_OUTPUT: ${{ inputs.format-export-output }}
+        INPUT_AUDIT_PDF_OUTPUT: ${{ inputs.audit-pdf-output }}
+        INPUT_LANG: ${{ inputs.lang }}
+        INPUT_LIVE_FEEDS: ${{ inputs.live-feeds }}
+        CRAFORGE_API_KEY: ${{ inputs.api-key }}
+        INPUT_PRODUCT_ID: ${{ inputs.product-id }}
+        INPUT_RELEASE_VERSION: ${{ inputs.release-version }}
+        CRAFORGE_API_URL: ${{ inputs.api-url }}
+      run: |
+        set -uo pipefail
+
+        CLI_BIN="${CRAFORGE_ACTION_PATH}/bin/craforge.mjs"
+        SUMMARY_BIN="${CRAFORGE_ACTION_PATH}/lib/action-summary.mjs"
+
+        if [ ! -f "${CLI_BIN}" ]; then
+          echo "::error::CRAForge CLI entrypoint not found at ${CLI_BIN}" >&2
+          exit 2
+        fi
+
+        WORK_DIR="$(mktemp -d "${RUNNER_TEMP:-/tmp}/craforge-gate-XXXXXX")"
+        export CRAFORGE_WORK_DIR="${WORK_DIR}"
+        cleanup() {
+          node -e 'const fs = require("node:fs"); const d = process.env.CRAFORGE_WORK_DIR; if (d) fs.rmSync(d, { recursive: true, force: true });'
+        }
+        trap cleanup EXIT
+
+        VALIDATE_JSON="${WORK_DIR}/validate.json"
+        UPLOAD_JSON="${WORK_DIR}/upload.json"
+        export CRAFORGE_VALIDATE_JSON="${VALIDATE_JSON}"
+        export CRAFORGE_UPLOAD_JSON="${UPLOAD_JSON}"
+
+        # 1. Zero-retention EU BSI TR-03183-2 + OSV/KEV/EUVD Validation
+        VAL_ARGS=("validate" "${INPUT_SBOM}" "--out" "${VALIDATE_JSON}" "--lang" "${INPUT_LANG:-en}")
+        if [ -n "${INPUT_MIN_BSI_SCORE}" ] && [ "${INPUT_MIN_BSI_SCORE}" != "0" ]; then
+          VAL_ARGS+=("--min-score" "${INPUT_MIN_BSI_SCORE}")
+        fi
+        if [ "${INPUT_STRICT_BSI}" = "true" ]; then
+          VAL_ARGS+=("--strict-bsi")
+        fi
+        if [ "${INPUT_LENIENT_BSI}" = "true" ]; then
+          VAL_ARGS+=("--lenient-bsi")
+        fi
+        if [ "${INPUT_FAIL_ON_KEV}" = "true" ]; then
+          VAL_ARGS+=("--fail-on-kev")
+        else
+          VAL_ARGS+=("--no-fail-on-kev")
+        fi
+        if [ -n "${INPUT_MAX_VULNS}" ]; then
+          VAL_ARGS+=("--max-vulns" "${INPUT_MAX_VULNS}")
+        fi
+        if [ -n "${INPUT_SARIF_OUTPUT}" ]; then
+          VAL_ARGS+=("--sarif" "${INPUT_SARIF_OUTPUT}")
+        fi
+        if [ "${INPUT_LIVE_FEEDS}" = "false" ]; then
+          VAL_ARGS+=("--no-live-feeds")
+        fi
+
+        node "${CLI_BIN}" "${VAL_ARGS[@]}"
+        VALIDATE_EXIT=$?
+
+        # 2. Optional Lossless SBOM Cross-Format Conversion
+        EXPORT_EXIT=0
+        EXPORT_FILE=""
+        if [ -n "${INPUT_FORMAT_EXPORT}" ]; then
+          if [ -n "${INPUT_FORMAT_EXPORT_OUTPUT}" ]; then
+            EXPORT_FILE="${INPUT_FORMAT_EXPORT_OUTPUT}"
+          else
+            case "${INPUT_FORMAT_EXPORT}" in
+              cyclonedx-xml|cyclonedx-1.6-xml|cdx-xml) EXPORT_FILE="craforge-sbom.cdx.xml" ;;
+              spdx-tv|spdx-2.3-tag-value|spdx-tag-value) EXPORT_FILE="craforge-sbom.spdx" ;;
+              spdx-3.0.1|spdx-3.0.1-jsonld|spdx-3) EXPORT_FILE="craforge-sbom.spdx3.jsonld" ;;
+              *) EXPORT_FILE="craforge-sbom.${INPUT_FORMAT_EXPORT}.json" ;;
+            esac
+          fi
+          node "${CLI_BIN}" convert "${INPUT_SBOM}" --to "${INPUT_FORMAT_EXPORT}" --out "${EXPORT_FILE}" --lang "${INPUT_LANG:-en}"
+          EXPORT_EXIT=$?
+        fi
+
+        # 3. Optional BSI + CRA Audit Report PDF Download
+        PDF_EXIT=0
+        PDF_FILE=""
+        if [ -n "${INPUT_AUDIT_PDF_OUTPUT}" ]; then
+          PDF_FILE="${INPUT_AUDIT_PDF_OUTPUT}"
+          PDF_ARGS=("audit-pdf" "${INPUT_SBOM}" "--out" "${PDF_FILE}" "--lang" "${INPUT_LANG:-en}")
+          if [ "${INPUT_LIVE_FEEDS}" = "false" ]; then
+            PDF_ARGS+=("--no-live-feeds")
+          fi
+          node "${CLI_BIN}" "${PDF_ARGS[@]}"
+          PDF_EXIT=$?
+        fi
+
+        # 4. Optional Authenticated Workspace Release Upload (when api-key & product-id are set)
+        UPLOAD_EXIT=0
+        if [ -n "${CRAFORGE_API_KEY}" ] && [ -n "${INPUT_PRODUCT_ID}" ]; then
+          UP_ARGS=("upload" "${INPUT_SBOM}" "--product-id" "${INPUT_PRODUCT_ID}" "--out" "${UPLOAD_JSON}" "--lang" "${INPUT_LANG:-en}")
+          if [ -n "${INPUT_RELEASE_VERSION}" ]; then
+            UP_ARGS+=("--version" "${INPUT_RELEASE_VERSION}")
+          fi
+          if [ "${INPUT_LIVE_FEEDS}" = "false" ]; then
+            UP_ARGS+=("--no-live-feeds")
+          fi
+          node "${CLI_BIN}" "${UP_ARGS[@]}"
+          UPLOAD_EXIT=$?
+        fi
+
+        export CRAFORGE_VALIDATE_EXIT="${VALIDATE_EXIT}"
+        export CRAFORGE_EXPORT_EXIT="${EXPORT_EXIT}"
+        export CRAFORGE_PDF_EXIT="${PDF_EXIT}"
+        export CRAFORGE_UPLOAD_EXIT="${UPLOAD_EXIT}"
+        export CRAFORGE_EXPORT_FILE="${EXPORT_FILE}"
+        export CRAFORGE_PDF_FILE="${PDF_FILE}"
+
+        # 5. Write GitHub Actions Outputs & Job Step Summary
+        node "${SUMMARY_BIN}"
+
+        # 6. Enforce Exit Codes
+        if [ "${VALIDATE_EXIT}" -eq 2 ] || [ "${EXPORT_EXIT}" -eq 2 ] || [ "${PDF_EXIT}" -eq 2 ] || [ "${UPLOAD_EXIT}" -eq 2 ]; then
+          echo "::error::CRAForge encountered a CLI/API error (validate=${VALIDATE_EXIT}, export=${EXPORT_EXIT}, pdf=${PDF_EXIT}, upload=${UPLOAD_EXIT})." >&2
+          exit 2
+        fi
+        if [ "${VALIDATE_EXIT}" -ne 0 ] || [ "${EXPORT_EXIT}" -ne 0 ] || [ "${PDF_EXIT}" -ne 0 ] || [ "${UPLOAD_EXIT}" -ne 0 ]; then
+          echo "::error::CRAForge EU CRA compliance gate failed (validate=${VALIDATE_EXIT}, export=${EXPORT_EXIT}, pdf=${PDF_EXIT}, upload=${UPLOAD_EXIT})." >&2
+          exit 1
+        fi
