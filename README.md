@@ -195,5 +195,5 @@ console.log(`Active KEV/EUVD Exploits: ${result.activeExploitCount}`);
 
 ## Support & License
 
-- Support: `support@craforge.eu` / `hello@auton.at`
+- Support: `contact@auton.at`
 - License: [MIT](./LICENSE)

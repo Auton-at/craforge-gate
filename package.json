@@ -3,7 +3,7 @@
   "version": "1.0.1",
   "description": "Thin CLI & client for CRAForge — validate SBOMs & lockfiles against BSI TR-03183-2 v2.1.0 & EU Cyber Resilience Act (CRA), gate CISA KEV / ENISA EUVD active exploits, emit SARIF 2.1.0, and cross-convert CycloneDX / SPDX.",
   "license": "MIT",
-  "author": "Auton <support@craforge.eu> (https://craforge.eu)",
+  "author": "Auton <contact@auton.at> (https://craforge.eu)",
   "homepage": "https://craforge.eu/cli",
   "repository": {
     "type": "git",
@@ -11,7 +11,7 @@
   },
   "bugs": {
     "url": "https://github.com/Auton-at/craforge-gate/issues",
-    "email": "support@craforge.eu"
+    "email": "contact@auton.at"
   },
   "type": "module",
   "engines": {

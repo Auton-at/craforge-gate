@@ -4,7 +4,7 @@
 
 If you discover a security vulnerability in `@craforge/cli`, `Auton-at/craforge-gate`, or the hosted `https://craforge.eu` service, please report it responsibly:
 
-- **Email:** `support@craforge.eu`
+- **Email:** `contact@auton.at`
 - **RFC 9116 disclosure file:** `https://craforge.eu/.well-known/security.txt`
 - **Hosted CVD Portal:** `https://craforge.eu/security/cra/craforge`
 
