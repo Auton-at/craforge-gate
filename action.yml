@@ -81,7 +81,7 @@ outputs:
     description: 'Whether strict BSI TR-03183-2 v2.1.0 compliance passed (true/false).'
     value: ${{ steps.craforge-gate.outputs.bsi-compliant }}
   active-exploits:
-    description: 'Count of deduplicated actively exploited CISA KEV / ENISA EUVD findings triggering CRA Art. 14 24h watchdog.'
+    description: 'Count of deduplicated actively exploited CISA KEV / ENISA EUVD findings. Check each one at once: the 24-hour deadline (CRA Art. 14) starts when you become aware that the flaw has been exploited in your product, not with the hit.'
     value: ${{ steps.craforge-gate.outputs.active-exploits }}
   total-vulns:
     description: 'Total count of deduplicated vulnerability findings across the SBOM.'
@@ -178,7 +178,7 @@ runs:
         node "${CLI_BIN}" "${VAL_ARGS[@]}"
         VALIDATE_EXIT=$?
 
-        # 2. Optional Lossless SBOM Cross-Format Conversion
+        # 2. Optional SBOM Cross-Format Conversion
         EXPORT_EXIT=0
         EXPORT_FILE=""
         if [ -n "${INPUT_FORMAT_EXPORT}" ]; then

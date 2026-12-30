@@ -144,6 +144,27 @@ async function withMockServer(fn) {
 
     if (req.method === 'POST' && req.url === '/api/public/cra-classify') {
       res.writeHead(200, { 'Content-Type': 'application/json' });
+      if (jsonBody?.usesHarmonisedStandards) {
+        const classification = { category: 'important_class_i', thirdPartyAssessmentRequired: false };
+        res.end(JSON.stringify({ ok: true, classification }));
+        return;
+      }
+      if (jsonBody?.productName === 'Unclear Example' || jsonBody?.isOpenSourceNonCommercial) {
+        const unclear = !jsonBody.isOpenSourceNonCommercial;
+        res.end(
+          JSON.stringify({
+            ok: true,
+            classification: {
+              category: unclear ? 'needs_manual_check' : 'default',
+              ...(unclear ? { needsManualCheck: true, candidates: [] } : { outOfScope: 'non_commercial_open_source' }),
+              noteEn: 'Example note from the service.',
+              thirdPartyAssessmentRequired: false,
+              keyDeadlines: { article14ReportingInForce: '2026-09-11', fullCraComplianceDeadline: '2027-12-11' },
+            },
+          }),
+        );
+        return;
+      }
       res.end(
         JSON.stringify({
           ok: true,
@@ -224,7 +245,7 @@ describe('@craforge/cli unit & mock server tests', () => {
 
     const ver = createBufferStream();
     assert.equal(await runCli(['--version'], { stdout: ver.stream }), 0);
-    assert.match(ver.getText(), /@craforge\/cli 1\.0\.1/);
+    assert.match(ver.getText(), /@craforge\/cli 1\.0\.2/);
   });
 
   it('rejects unknown commands and unsupported formats cleanly', async () => {
@@ -369,6 +390,7 @@ describe('@craforge/cli unit & mock server tests', () => {
           0,
         );
         assert.match(upOut.getText(), /rel_demo_42/);
+        assert.match(upOut.getText(), /New KEV\/EUVD hits to check: 0/);
 
         // upload with bad key rejects with CraForgeApiError (401)
         await assert.rejects(
@@ -480,6 +502,124 @@ describe('@craforge/cli unit & mock server tests', () => {
       /\$\{\{\s*inputs\./,
       'action.yml run block must pass inputs via env: instead of interpolating ${{ inputs.* }} directly',
     );
+  });
+
+  it('says "check now" on a KEV/EUVD hit and never that the hit starts the Article 14 deadline', async () => {
+    const deadline =
+      /the 24-hour deadline \(CRA Art\. 14\) starts when you become aware that the flaw has been exploited in your product, not with this hit/;
+    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'craforge-cli-words-'));
+    try {
+      await withMockServer(async ({ baseUrl }) => {
+        const vulnFile = path.join(tmpDir, 'vuln.cdx.json');
+        await fs.writeFile(vulnFile, JSON.stringify({ name: 'vulnerable-kev-pkg' }), 'utf8');
+        const jsonPath = path.join(tmpDir, 'vuln.json');
+        const sarifPath = path.join(tmpDir, 'vuln.sarif.json');
+
+        // Report only: the hit does not fail the build, the sentence must still be there
+        const report = createBufferStream();
+        assert.equal(
+          await runCli(['validate', vulnFile, '--api-url', baseUrl, '--no-fail-on-kev'], { stdout: report.stream }),
+          0,
+        );
+        assert.match(report.getText(), /Active Exploits:\s+1 {2}\[CHECK NOW: /);
+        assert.match(report.getText(), /— PASS \(the limits you set; not proof of CRA conformity\)/);
+        assert.match(report.getText(), deadline);
+
+        const gate = createBufferStream();
+        assert.equal(
+          await runCli(
+            ['validate', vulnFile, '--api-url', baseUrl, '--fail-on-kev', '--out', jsonPath, '--sarif', sarifPath],
+            { stdout: gate.stream },
+          ),
+          1,
+        );
+        assert.match(gate.getText(), /\[FAIL\] 1 actively exploited CISA KEV \/ ENISA EUVD vulnerability finding detected/);
+
+        const ghSum = path.join(tmpDir, 'gh-sum.md');
+        emitActionOutputsAndSummary({
+          CRAFORGE_VALIDATE_JSON: jsonPath,
+          CRAFORGE_VALIDATE_EXIT: '1',
+          INPUT_SBOM: 'vuln.cdx.json',
+          GITHUB_STEP_SUMMARY: ghSum,
+        });
+        const summary = await fs.readFile(ghSum, 'utf8');
+        assert.match(summary, /A hit alone does not start the 24-hour deadline of CRA Article 14/);
+        assert.match(summary, /you become aware that the flaw has been exploited in your own product/);
+
+        const sarif = JSON.parse(await fs.readFile(sarifPath, 'utf8'));
+        const rule = sarif.runs[0].tool.driver.rules[0];
+        assert.match(rule.help.text, deadline);
+        assert.match(sarif.runs[0].results[0].message.text, /^CVE-2025-31125 \[ACTIVELY EXPLOITED — CHECK NOW \| EUVD-2025-8866 \| CISA KEV\]: /);
+        // Labels are read by build chains and code scanning filters: they stay as they were in 1.0.0
+        assert.deepEqual(rule.properties.tags, [
+          'security',
+          'eu-cra',
+          'sbom',
+          'active-exploit',
+          'cra-article-14-24h',
+          'cisa-kev',
+          'enisa-euvd',
+        ]);
+      });
+    } finally {
+      await fs.rm(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  it('never presents an unclear or out-of-scope product as "self-assessment permitted"', async () => {
+    await withMockServer(async ({ baseUrl }) => {
+      const unclear = createBufferStream();
+      assert.equal(
+        await runCli(['classify', '--name', 'Unclear Example', '--api-url', baseUrl], { stdout: unclear.stream }),
+        0,
+      );
+      assert.match(unclear.getText(), /3rd-Party: {3}Not determined \(needs a manual check\)/);
+
+      const outside = createBufferStream();
+      assert.equal(
+        await runCli(['classify', '--name', 'Example Library', '--oss-non-commercial', '--api-url', baseUrl], {
+          stdout: outside.stream,
+        }),
+        0,
+      );
+      assert.match(outside.getText(), /CRA Class: {3}default \(not covered, by your own statement\)/);
+      assert.match(outside.getText(), /3rd-Party: {3}No \(not covered, by your own statement\)/);
+      assert.match(outside.getText(), /Deadlines: {3}none \(not covered, by your own statement\)/);
+      assert.match(unclear.getText(), /Deadlines: {3}Art\. 14 Reporting 2026-09-11 \| Full CRA 2027-12-11/);
+      for (const text of [unclear.getText(), outside.getText()]) {
+        assert.match(text, /Note: {8}Example note from the service\./);
+        assert.doesNotMatch(text, /Module A permitted/);
+      }
+
+      const stated = createBufferStream();
+      assert.equal(
+        await runCli(['classify', '--name', 'Example App', '--harmonised', '--api-url', baseUrl], { stdout: stated.stream }),
+        0,
+      );
+      assert.match(stated.getText(), /permitted only if harmonised standards are fully applied, as you stated; none was listed/);
+    });
+  });
+
+  it('keeps withdrawn claims and old addresses out of every published text', async () => {
+    const withdrawn = [
+      /lossless/i,
+      /early.warning trigger/i,
+      /art(\.|icle) 14 (24h|24-hour) (watchdog|early)/i,
+      /24-hour (EU CRA )?article 14/i,
+      /continuous (15-min )?(EU CRA )?art(\.|icle) 14|continuous art/i,
+      /1 monitored product/i,
+      /free API/i,
+      /@craforge\.eu/i,
+      /hello@auton\.at/i,
+    ];
+    const libFiles = (await fs.readdir(path.join(REPO_ROOT, 'lib'))).map((f) => path.join('lib', f));
+    for (const file of ['README.md', 'SECURITY.md', 'action.yml', 'package.json', ...libFiles]) {
+      const text = await fs.readFile(path.join(REPO_ROOT, file), 'utf8');
+      for (const pattern of withdrawn) assert.doesNotMatch(text, pattern, `${file} contains a withdrawn text`);
+    }
+    for (const file of ['README.md', 'SECURITY.md', 'package.json']) {
+      assert.match(await fs.readFile(path.join(REPO_ROOT, file), 'utf8'), /contact@auton\.at/);
+    }
   });
 
   it('builds valid SARIF 2.1.0 from API response without deduplication collisions', () => {

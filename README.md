@@ -9,16 +9,16 @@ Powered by the EU-hosted (Cloudflare WEUR) API at **[https://craforge.eu](https:
 - **Pricing, €490 Annex VII Release Pass & Consultancy Partner Tier:** [https://craforge.eu/pricing](https://craforge.eu/pricing)
 - **CI/CD & API Documentation:** [https://craforge.eu/cli](https://craforge.eu/cli)
 - **AI-Agent & LLM Documentation:** [https://craforge.eu/llms.txt](https://craforge.eu/llms.txt) · OpenAPI 3.1: [https://craforge.eu/openapi.json](https://craforge.eu/openapi.json)
-- **Create a Free EU Account (1 monitored product + 100/mo Hosted MCP key):** [https://craforge.eu/workbench?mode=signup](https://craforge.eu/workbench?mode=signup)
+- **Create a Free EU Account (1 saved product, checked at upload, no automatic re-checks + 100/mo Hosted MCP key):** [https://craforge.eu/workbench?mode=signup](https://craforge.eu/workbench?mode=signup)
 
 ---
 
 ## Why Teams Add This Gate
 
-- **BSI TR-03183-2 v2.1.0 + NTIA Minimum Elements:** Scores every CycloneDX 1.4/1.5/1.6 (JSON/XML), SPDX 2.3/3.0.1 (JSON/Tag-Value/JSON-LD), Anchore Syft JSON, or lockfile (`package-lock.json`, `package.json`, `pnpm-lock.yaml`, `yarn.lock`, `Cargo.lock`, `requirements.txt`, `poetry.lock`, `go.sum`, `composer.lock`, `packages.lock.json`, `pom.xml`) and lists exact missing fields.
-- **24-Hour EU CRA Article 14 Active-Exploit Gate:** Correlates dependencies against **OSV.dev**, **CISA KEV**, **ENISA EUVD**, and **FIRST.org EPSS**. Fails CI (`exit 1`) on **any actively exploited vulnerability regardless of CVSS score** (for example, a CVSS 5.3 Medium CVE that is listed in CISA KEV / ENISA EUVD).
+- **BSI TR-03183-2 v2.1.0 (voluntary) + NTIA Minimum Elements:** Scores every CycloneDX 1.4/1.5/1.6 (JSON/XML), SPDX 2.3/3.0.1 (JSON/Tag-Value/JSON-LD), Anchore Syft JSON, or lockfile (`package-lock.json`, `package.json`, `pnpm-lock.yaml`, `yarn.lock`, `Cargo.lock`, `requirements.txt`, `poetry.lock`, `go.sum`, `composer.lock`, `packages.lock.json`, `pom.xml`) and lists exact missing fields.
+- **Active-Exploit Gate (CISA KEV / ENISA EUVD):** Correlates dependencies against **OSV.dev**, **CISA KEV**, **ENISA EUVD**, and **FIRST.org EPSS**. Fails CI (`exit 1`) on **any actively exploited vulnerability regardless of CVSS score** (for example, a CVSS 5.3 Medium CVE that is listed in CISA KEV / ENISA EUVD). Check every hit at once. A hit alone does not start the 24-hour deadline of CRA Article 14: that deadline starts when you become aware that the flaw has been exploited in your own product.
 - **Native GitHub Code Scanning (SARIF 2.1.0):** Emits ready-to-upload SARIF findings with CVE, ENISA EUVD ID, CISA KEV flags, and fixed versions.
-- **Lossless SBOM Cross-Conversion & Audit PDFs:** Convert between CycloneDX 1.5/1.6 (JSON/XML) and SPDX 2.3/3.0.1, or download a formatted EN/DE BSI + CRA Audit Report PDF in CI.
+- **SBOM Cross-Conversion & Audit PDFs:** Convert between CycloneDX 1.5/1.6 (JSON/XML) and SPDX 2.3/3.0.1, or download a formatted EN/DE BSI + CRA Audit Report PDF in CI. SPDX 2.3 cannot hold all fields of CycloneDX 1.6, so keep the original file.
 - **Zero Runtime Dependencies:** Pure Node.js 18+ ESM client — instant startup in GitHub Actions and `npx @craforge/cli`.
 
 ---
@@ -76,7 +76,8 @@ jobs:
           format-export-output: dist/sbom.spdx3.jsonld
           audit-pdf-output: dist/bsi-cra-audit.pdf
           lang: en
-          # Optional: record release in your CRAForge EU workspace for 15-min continuous Art. 14 monitoring
+          # Optional (needs a Pro or Consultancy Partner key): store the release in your CRAForge EU workspace,
+          # where it is checked against OSV, ENISA EUVD and CISA KEV every 15 minutes
           api-key: ${{ secrets.CRAFORGE_API_KEY }}
           product-id: ${{ vars.CRAFORGE_PRODUCT_ID }}
           release-version: ${{ github.ref_name }}
@@ -101,16 +102,16 @@ npx @craforge/cli convert sbom.cdx.json --to spdx-3.0.1-jsonld --out sbom.spdx3.
 # Download a formatted BSI TR-03183-2 + EU CRA Audit Report PDF (EN or DE)
 npx @craforge/cli audit-pdf sbom.cdx.json --lang de --out bsi-pruefbericht.pdf
 
-# Classify a product under EU CRA Annex III / IV
-npx @craforge/cli classify --name "Example IoT Gateway" --keywords "router,firewall,iot"
+# Classify a product under EU CRA Annex III / IV (if the class is not clear, the answer is "needs_manual_check")
+npx @craforge/cli classify --name "Example Router" --keywords "router"
 ```
 
 ### Continuous Monitoring & Workspace CI/CD Upload
 
-For **24/7 15-minute ENISA EUVD / CISA KEV watchdog alerts**, **CSAF 2.0 / OpenVEX triage**, **hosted Customer CRA Trust Portals**, **Hosted MCP keys**, and **SHA-256 checksummed Annex VII CE Technical Documentation ZIPs**:
+For **checks against OSV, ENISA EUVD and CISA KEV every 15 minutes (paid plans)**, **CSAF 2.0 / OpenVEX triage**, **hosted Customer CRA Trust Portals**, **Hosted MCP keys**, and **SHA-256 checksummed Annex VII CE Technical Documentation ZIPs**:
 
-1. Create an EU account at **[https://craforge.eu/workbench?mode=signup](https://craforge.eu/workbench?mode=signup)** or compare plans at **[https://craforge.eu/pricing](https://craforge.eu/pricing)** (Free tier includes unlimited zero-retention public validation, 1 monitored product & 100/mo Hosted MCP key; **€490 one-time Annex VII CE Release Pass** unlocks a full CE Technical File ZIP with no subscription; Starter €49/mo, Growth €99/mo, Pro €199/mo, and **€499/mo Consultancy Partner** multi-client tier).
-2. Generate a key in **Settings -> API Keys** and export `CRAFORGE_API_KEY`:
+1. Create an EU account at **[https://craforge.eu/workbench?mode=signup](https://craforge.eu/workbench?mode=signup)** or compare plans at **[https://craforge.eu/pricing](https://craforge.eu/pricing)** (Free tier includes unlimited zero-retention public validation, 1 saved product that is checked at upload without automatic re-checks & 100/mo Hosted MCP key; **€490 one-time Annex VII CE Release Pass** unlocks the CE Technical File ZIP of one release with no subscription; Starter €49/mo, Growth €99/mo, Pro €199/mo, and **€499/mo Consultancy Partner** multi-client tier). One month of Pro contains the same export; the pass keeps one release downloadable without a subscription.
+2. Generate a key in **Settings -> API Keys** (CI/CD keys need the Pro or Consultancy Partner plan) and export `CRAFORGE_API_KEY`:
 
 ```bash
 export CRAFORGE_API_KEY="craf_..."
